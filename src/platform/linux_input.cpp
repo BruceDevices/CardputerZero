@@ -5,6 +5,10 @@
 #include <array>
 #include <cstdint>
 #include <cstring>
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
 
 #if USE_DESKTOP
 #include <SDL.h>
@@ -88,9 +92,25 @@ void drain_sdl_esc() {
 
 // Debounce for the Cardputer's matrix keyboard: one physical tap can bounce
 // into several press/release pairs, each firing a nav action. Ignore repeats of
-// the same action inside this window. ponytail: tune this one number up if the
-// keys still double-fire on your unit, down if holding feels too sluggish.
-constexpr uint32_t kKeyDebounceMs = 160;
+// the same action inside this window. Default 250 ms (was 160, which still
+// double-fired on some units); override with ~/.bruce/keys.conf holding a
+// single number of milliseconds (50-1000), or BRUCE_KEY_DEBOUNCE_MS.
+uint32_t key_debounce_ms() {
+    static const uint32_t value = [] {
+        long ms = 250;
+        if (const char* env = std::getenv("BRUCE_KEY_DEBOUNCE_MS"); env && env[0] != '\0') {
+            ms = std::strtol(env, nullptr, 10);
+        } else if (const char* home = std::getenv("HOME"); home && home[0] != '\0') {
+            if (FILE* f = std::fopen((std::string(home) + "/.bruce/keys.conf").c_str(), "r")) {
+                long v = 0;
+                if (std::fscanf(f, "%ld", &v) == 1) ms = v;
+                std::fclose(f);
+            }
+        }
+        return static_cast<uint32_t>(std::clamp<long>(ms, 50, 1000));
+    }();
+    return value;
+}
 uint32_t last_dispatch_tick = 0;
 size_t last_dispatch_index = kNavKeyCount;
 
@@ -163,7 +183,7 @@ void dispatch_nav_key(uint32_t key) {
 
     // Swallow bounces / key-repeat of the same action within the debounce window.
     const uint32_t now = lv_tick_get();
-    if (index == last_dispatch_index && (now - last_dispatch_tick) < kKeyDebounceMs) {
+    if (index == last_dispatch_index && (now - last_dispatch_tick) < key_debounce_ms()) {
         return;
     }
     last_dispatch_index = index;
@@ -190,7 +210,7 @@ void route_key_state(uint32_t key, bool pressed) {
         // Same bounce window as the nav router: one physical tap must not
         // capture several screenshots.
         const uint32_t now = lv_tick_get();
-        if (key != last_global_key || (now - last_global_tick) >= kKeyDebounceMs) {
+        if (key != last_global_key || (now - last_global_tick) >= key_debounce_ms()) {
             last_global_key = key;
             last_global_tick = now;
             if (emit_global_key(key)) {
