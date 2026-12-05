@@ -1,0 +1,23 @@
+/dts-v1/;
+/plugin/;
+/*
+ * CardputerZero: move spi0 CS1 off GPIO7 (header pin 13) to GPIO0 (ID_SD,
+ * no-connect on the CardputerZero V0.6.1 schematic) so a cap can use GPIO7 as
+ * an input. Needed by the Pingequa Hydra RF cap, which wires its CC1101 GDO0
+ * to GPIO7. Load it AFTER cardputerzero-v5-overlay in config.txt.
+ *
+ * Do not use it with the M5 CAP CC1101 or CAP LoRa: those use GPIO7 as their
+ * hardware chip select.
+ *
+ * Build: dtc -@ -I dts -O dtb -o cz-spi0-cs1-free-g7.dtbo cz-spi0-cs1-free-g7.dts
+ */
+/ {
+	compatible = "brcm,bcm2835";
+	fragment@0 {
+		target = <&spi0>;
+		__overlay__ {
+			num-cs = <2>;
+			cs-gpios = <&gpio 8 1>, <&gpio 0 1>;
+		};
+	};
+};
