@@ -232,8 +232,13 @@ bool hci_cmd(int fd, uint16_t opcode, const uint8_t* params, uint8_t plen) {
 }
 
 void drain(int fd) {
+    // MSG_DONTWAIT: the HCI User-channel socket is blocking, and advertising
+    // produces no events, so a plain read() here blocks forever once the queued
+    // Command Complete events are drained. That froze the spam loop after one
+    // packet and, because the stuck read never returns, left the orphaned child
+    // holding hci0 after SIGTERM. Non-blocking drains what is queued and returns.
     uint8_t tmp[260];
-    while (read(fd, tmp, sizeof(tmp)) > 0) { /* discard controller events */ }
+    while (recv(fd, tmp, sizeof(tmp), MSG_DONTWAIT) > 0) { /* discard controller events */ }
 }
 
 void sleep_ms(long ms) {
