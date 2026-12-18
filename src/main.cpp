@@ -9,6 +9,7 @@
 #include "bruce_module.h"
 #include "cc1101.h"
 #include "evil_portal.h"
+#include "nrf24_scan.h"
 #include "gps.h"
 #include "gps_config.h"
 #include "gps_tracker.h"
@@ -66,6 +67,10 @@ int main(int argc, char** argv) {
     }
     if (argc >= 2 && std::strcmp(argv[1], "--rf-decode-sub") == 0) {
         return hal::rf_decode_sub_cli(argc - 2, argv + 2);
+    }
+    // 2.4 GHz (Pingequa nRF24): receive-only RPD channel scanner.
+    if (argc >= 2 && std::strcmp(argv[1], "--nrf24-scan") == 0) {
+        return platform::nrf24_scan_main(argc - 2, argv + 2);
     }
     // NFC half of the same CAP: probe the ST25R3916 over its own spidev CS.
     if (argc >= 2 && std::strcmp(argv[1], "--st25r-detect") == 0) {

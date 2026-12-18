@@ -172,6 +172,14 @@ std::vector<ToolAction> build_rf_actions(bool cc1101_present, int cs_gpio, int g
                        RfTool::Record});
     actions.push_back({"Spectrogram", "View recent RSSI sweeps over time.", {}, false, false, false, false,
                        RfTool::Spectrogram});
+    actions.push_back(ToolAction{
+        "2.4GHz Scanner (nRF24, 30s)",
+        "Receive-only channel activity on the Pingequa nRF24, 2400-2525 MHz.",
+        {self_exe_path(), "--nrf24-scan", "30"}});
+    actions.push_back(ToolAction{
+        "2.4GHz Busy Channels (nRF24, 15s)",
+        "Busiest 2.4 GHz channels and Wi-Fi 1/6/11 load, receive only.",
+        {self_exe_path(), "--nrf24-scan", "15", "summary"}});
 
     if (cc1101_present) {
         actions.push_back(std::move(detect_action));

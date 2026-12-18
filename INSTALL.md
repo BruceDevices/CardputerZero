@@ -257,6 +257,23 @@ panel. If yours differs, edit `kScreenWidth` / `kScreenHeight` in
 If your CardputerZero uses different key codes, adjust the mapping in
 `src/platform/linux_input.cpp` (`nav_key_to_index` / `map_evdev_key`).
 
+**Pingequa Hydra RF cap: detected, but Record / Scan fails with "failed to
+claim GDO0=G7".** The Hydra wires the CC1101 GDO0 to header pin 13 (GPIO7),
+which `cardputerzero-v5-overlay` claims as spi0 CS1. Install the small overlay
+in `config/overlays/` that moves CS1 to the unconnected GPIO0, then reboot:
+
+```bash
+dtc -@ -I dts -O dtb -o cz-spi0-cs1-free-g7.dtbo config/overlays/cz-spi0-cs1-free-g7.dts
+sudo cp cz-spi0-cs1-free-g7.dtbo /boot/firmware/overlays/
+echo "dtoverlay=cz-spi0-cs1-free-g7" | sudo tee -a /boot/firmware/config.txt
+sudo reboot
+```
+
+The line must come after `dtoverlay=cardputerzero-v5-overlay`. Remove it again
+before using the M5 CAP CC1101 or CAP LoRa, which use GPIO7 as their chip
+select. The Hydra's nRF24 half (CS=G22, CE=G23) is used by the RF menu's
+"2.4GHz Scanner" and "2.4GHz Busy Channels" rows.
+
 **A tool prints "exec failed: … No such file"** — that tool's binary isn't
 installed on the device. Install it with `apt` (e.g. `sudo apt install iw`).
 
